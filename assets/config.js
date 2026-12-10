@@ -5,5 +5,5 @@
 export const SUPABASE_URL = "";
 export const SUPABASE_ANON_KEY = "";
 
-export const TITULO = "Painel de Vagas — Professor de Apoio";
+export const TITULO = "Vagas de professor de apoio";
 export const SUBTITULO = "Contratação · Belo Horizonte";

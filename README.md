@@ -22,10 +22,16 @@ Sem o Supabase configurado, o site roda em **modo demonstração** (dados só no
 5. **Publicar**: o site é servido pelo GitHub Pages (Settings → Pages). Cada push atualiza o link.
 
 ## Como usar no dia
-- Antes: cadastre as vagas (uma a uma ou colando da planilha: *Código · Escola · Regional · Turno · Carga · Observação*).
-- Durante: abra o painel público num telão (botão **Modo TV**) e divulgue o link; na área do admin clique
-  **Dar baixa** em cada vaga escolhida (o nome de quem escolheu é opcional e só o admin vê).
-- Errou? **Desfazer** volta a vaga para disponível.
+- **Antes:** cadastre as vagas (uma a uma em *Nova vaga* ou colando da planilha: Código, Escola, Regional, Turno, Carga, Observação).
+- **Durante:** abra o painel público num telão (botão **Modo telão**: tela cheia com rolagem automática) e divulgue o link.
+  Na área do admin, digite o código da vaga e aperte **Enter** para dar baixa (o nome de quem escolheu é opcional e só o admin vê).
+- **Errou?** O aviso de baixa tem **Desfazer**; ou filtre por *Escolhidas* e clique em *Desfazer*.
+- **Depois:** *Exportar resultado (CSV)* gera a planilha com todas as vagas, horário e nome de quem escolheu.
+
+## O que o painel público mostra
+- Total de vagas restantes em destaque e um mapa com cada vaga desenhada por regional (as escolhidas ficam vazias; a recém-escolhida pisca em coral).
+- Lista das vagas disponíveis agrupada por regional, com busca, filtro de regional e turno.
+- Últimas vagas escolhidas, com horário. Atualização ao vivo, sem recarregar.
 
 ## Segurança
 - Qualquer pessoa pode **ver** as vagas; só e-mails da tabela `admins` conseguem **alterar**.

@@ -3,116 +3,220 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel de Vagas — Professor de Apoio</title>
+  <title>Vagas de professor de apoio</title>
+  <meta name="description" content="Vagas de professor de apoio ainda disponíveis, atualizadas em tempo real durante a contratação.">
+  <meta name="theme-color" content="#00463c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300463c'/%3E%3Cg fill='%23e6f5c8'%3E%3Crect x='7' y='7' width='8' height='8' rx='2'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2'/%3E%3C/g%3E%3Crect x='17.75' y='17.75' width='6.5' height='6.5' rx='1.5' fill='none' stroke='%23e6f5c8' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <header class="topo">
-    <div>
-      <h1 id="titulo">Painel de Vagas</h1>
-      <p id="subtitulo"></p>
-    </div>
-    <div class="contador">
-      <div class="restam"><b id="nRestam">–</b><span>vagas restantes</span></div>
-      <div class="ocupadas"><b id="nOcupadas">–</b><span>já escolhidas</span></div>
-      <div><b id="nTotal">–</b><span>total</span></div>
+  <header class="topo band">
+    <div class="wrap">
+      <div class="topo-grid">
+        <div>
+          <h1 id="titulo">Vagas de professor de apoio</h1>
+          <p class="sub" id="subtitulo">Contratação · Belo Horizonte</p>
+          <div class="vivo" id="vivo"><i></i><span id="vivoTxt">Conectando…</span></div>
+        </div>
+        <div class="placar" aria-live="polite">
+          <div><b id="nRestam">–</b><span>vagas restantes</span></div>
+          <div class="menor"><b id="nTotal">–</b><span>no total</span></div>
+        </div>
+      </div>
+      <div class="mapa" id="mapa" aria-label="Ocupação por regional"></div>
+      <div class="legenda"><span>Disponível</span><span class="l2">Já escolhida</span></div>
     </div>
   </header>
 
-  <main>
-    <div id="avisoDemo" class="aviso" hidden>
-      Modo demonstração: os dados ficam só neste navegador. Configure o Supabase para o painel valer para todos.
-    </div>
-    <div id="erro" class="erro" hidden></div>
+  <main class="band">
+    <div class="wrap">
+      <div id="avisoDemo" class="aviso" hidden>Dados de exemplo. Quando o banco for conectado, este painel mostra as vagas reais para todo mundo.</div>
+      <div id="erro" class="erro" hidden role="alert"></div>
 
-    <div class="barra">
-      <input id="busca" type="search" placeholder="Buscar escola ou código…" aria-label="Buscar">
-      <select id="fRegional" aria-label="Regional"><option value="">Todas as regionais</option></select>
-      <select id="fTurno" aria-label="Turno"><option value="">Todos os turnos</option></select>
-      <button id="btnTv" title="Modo tela cheia para TV/projetor">📺 Modo TV</button>
-      <span class="status"><span class="ponto"></span>Atualiza sozinho · <span id="hora">–</span></span>
-    </div>
+      <div class="corpo">
+        <section aria-labelledby="tQuadro">
+          <div class="ferramentas">
+            <label class="sr" for="busca">Buscar</label>
+            <input id="busca" class="campo" type="search" placeholder="Buscar escola ou código" autocomplete="off">
+            <label class="sr" for="fRegional">Regional</label>
+            <select id="fRegional" class="campo"><option value="">Todas as regionais</option></select>
+            <div class="seg" id="fTurno" role="group" aria-label="Turno"></div>
+            <button class="btn" id="btnTv" type="button" title="Tela cheia para telão">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Modo telão</button>
+          </div>
+          <div class="quadro-tit"><h2 id="tQuadro">Disponíveis agora</h2><span id="nFiltro"></span></div>
+          <div id="rolagem">
+            <table class="quadro">
+              <thead><tr><th>Código</th><th>Escola</th><th class="mob-oculta">Turno</th><th class="mob-oculta">Carga</th></tr></thead>
+              <tbody id="lista"></tbody>
+            </table>
+          </div>
+        </section>
 
-    <div id="lista"></div>
+        <aside class="lado">
+          <section>
+            <h2>Últimas escolhidas</h2>
+            <ol class="ultimas" id="ultimas"></ol>
+          </section>
+          <section>
+            <h2>Como funciona</h2>
+            <p>Cada vaga escolhida sai desta lista no mesmo instante. A página se atualiza sozinha; não é preciso recarregar.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
   </main>
-  <footer><a href="admin.html">Área do administrador</a></footer>
+
+  <footer class="band rodape">
+    <span>Atualizado às <span id="hora">–</span></span>
+    <a href="admin.html">Área do administrador</a>
+  </footer>
 
   <script type="module">
     import { TITULO, SUBTITULO } from "./assets/config.js";
     import { listarVagas, observar, MODO_DEMO } from "./assets/db.js";
+    {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const hhmm = (d) => new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const params = new URLSearchParams(location.search);
 
-    document.title = TITULO;
-    titulo.textContent = TITULO;
-    subtitulo.textContent = SUBTITULO;
-    avisoDemo.hidden = !MODO_DEMO;
-    if (new URLSearchParams(location.search).has("tv")) document.body.classList.add("tv");
+      if (TITULO) { $("titulo").textContent = TITULO; document.title = TITULO; }
+      if (SUBTITULO) $("subtitulo").textContent = SUBTITULO;
+      $("avisoDemo").hidden = !MODO_DEMO;
+      if (params.has("tv")) document.body.classList.add("tv");
 
-    let vagas = [];
-    let exibidas = new Set();
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      let vagas = [], turno = "", primeira = true, recentes = new Set();
+      let livresAntes = new Set();
 
-    function preencherFiltros() {
-      for (const [sel, campo] of [[fRegional, "regional"], [fTurno, "turno"]]) {
-        const atual = sel.value;
-        const valores = [...new Set(vagas.map((v) => v[campo]).filter(Boolean))].sort();
-        sel.length = 1;
-        for (const v of valores) sel.add(new Option(v, v));
-        sel.value = valores.includes(atual) ? atual : "";
+      function montarFiltros() {
+        const sel = $("fRegional"), atual = sel.value;
+        const regs = [...new Set(vagas.map((v) => v.regional).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+        sel.innerHTML = `<option value="">Todas as regionais</option>` + regs.map((r) => `<option>${esc(r)}</option>`).join("");
+        sel.value = regs.includes(atual) ? atual : "";
+        const turnos = [...new Set(vagas.map((v) => v.turno).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+        if (turno && !turnos.includes(turno)) turno = "";
+        $("fTurno").innerHTML = ["", ...turnos].map((t) =>
+          `<button type="button" data-t="${esc(t)}" aria-pressed="${t === turno}">${t ? esc(t) : "Todos"}</button>`).join("");
+        $("fTurno").hidden = turnos.length < 2;
       }
-    }
 
-    function render() {
-      const q = busca.value.trim().toLowerCase();
-      const livres = vagas.filter((v) => !v.ocupada
-        && (!fRegional.value || v.regional === fRegional.value)
-        && (!fTurno.value || v.turno === fTurno.value)
-        && (!q || `${v.escola} ${v.codigo ?? ""}`.toLowerCase().includes(q)));
-
-      const total = vagas.length, ocup = vagas.filter((v) => v.ocupada).length;
-      nTotal.textContent = total; nOcupadas.textContent = ocup; nRestam.textContent = total - ocup;
-
-      if (!livres.length) {
-        lista.innerHTML = `<div class="vazio">${total && total === ocup ? "Todas as vagas foram preenchidas. ✅" : "Nenhuma vaga disponível com esses filtros."}</div>`;
-        exibidas = new Set(); return;
+      function desenharMapa() {
+        const grupos = {};
+        for (const v of vagas) (grupos[v.regional || "Sem regional"] ??= []).push(v);
+        const nomes = Object.keys(grupos).sort((a, b) => a.localeCompare(b, "pt"));
+        $("mapa").innerHTML = nomes.map((g) => {
+          const l = grupos[g].slice().sort((a, b) => a.ocupada - b.ocupada || a.id - b.id);
+          const livres = l.filter((v) => !v.ocupada).length;
+          return `<div class="mapa-linha">
+            <span class="nome">${esc(g)}</span>
+            <span class="qtd"><b>${livres}</b> de ${l.length}</span>
+            <span class="blocos">${l.map((v) => `<span class="${v.ocupada ? (recentes.has(v.id) ? "x novo" : "x") : ""}" title="${esc(v.escola)}"></span>`).join("")}</span>
+          </div>`;
+        }).join("") || `<div class="mapa-linha"><span class="nome">Nenhuma vaga cadastrada ainda</span></div>`;
       }
-      const grupos = {};
-      for (const v of livres) (grupos[v.regional || "Sem regional"] ??= []).push(v);
-      lista.innerHTML = Object.keys(grupos).sort().map((g) => `
-        <section class="grupo">
-          <h2>${esc(g)} <small>${grupos[g].length} vaga(s)</small></h2>
-          <div class="grade">${grupos[g].map((v) => `
-            <article class="vaga" data-id="${v.id}">
-              ${v.codigo ? `<div class="cod">${esc(v.codigo)}</div>` : ""}
-              <div class="esc">${esc(v.escola)}</div>
-              <div class="det">${[v.turno, v.carga].filter(Boolean).map(esc).join(" · ")}</div>
-              ${v.observacao ? `<div class="det">${esc(v.observacao)}</div>` : ""}
-            </article>`).join("")}
-          </div>
-        </section>`).join("");
-      exibidas = new Set(livres.map((v) => v.id));
-    }
 
-    async function carregar() {
-      try {
-        const novas = await listarVagas();
-        // anima a saída das vagas que acabaram de ser ocupadas
-        const sairam = novas.filter((v) => v.ocupada && exibidas.has(v.id));
-        for (const v of sairam) document.querySelector(`.vaga[data-id="${v.id}"]`)?.classList.add("saindo");
-        if (sairam.length) await new Promise((r) => setTimeout(r, 650));
-        vagas = novas; erro.hidden = true;
-        preencherFiltros(); render();
-        hora.textContent = new Date().toLocaleTimeString("pt-BR");
-      } catch (e) {
-        erro.hidden = false; erro.textContent = "Não foi possível carregar as vagas: " + (e.message || e);
+      function desenharLista() {
+        const q = $("busca").value.trim().toLowerCase();
+        const reg = $("fRegional").value;
+        const livres = vagas.filter((v) => !v.ocupada && (!reg || v.regional === reg) && (!turno || v.turno === turno)
+          && (!q || `${v.escola} ${v.codigo ?? ""} ${v.regional ?? ""}`.toLowerCase().includes(q)))
+          .sort((a, b) => (a.regional ?? "").localeCompare(b.regional ?? "", "pt") || a.escola.localeCompare(b.escola, "pt") || (a.codigo ?? "").localeCompare(b.codigo ?? ""));
+        const total = vagas.filter((v) => !v.ocupada).length;
+        $("nFiltro").textContent = livres.length === total ? `${total} vaga${total === 1 ? "" : "s"}` : `${livres.length} de ${total}`;
+
+        if (!livres.length) {
+          const acabou = vagas.length && !total;
+          $("lista").innerHTML = `<tr><td colspan="4" class="vazio"><b>${acabou ? "Todas as vagas foram preenchidas" : vagas.length ? "Nenhuma vaga com esses filtros" : "Ainda não há vagas cadastradas"}</b>${acabou ? "Obrigado a todos que participaram." : vagas.length ? "Tente outra regional ou turno." : "Elas aparecem aqui assim que forem publicadas."}</td></tr>`;
+          return;
+        }
+        let html = "", ultimo = null;
+        for (const v of livres) {
+          const g = v.regional || "Sem regional";
+          if (!reg && g !== ultimo) { html += `<tr class="grupo"><td colspan="4">${esc(g)}</td></tr>`; ultimo = g; }
+          html += `<tr class="vaga" data-id="${v.id}">
+            <td class="cod">${esc(v.codigo || "—")}</td>
+            <td class="esc">${esc(v.escola)}${v.observacao ? `<span class="obs">${esc(v.observacao)}</span>` : ""}</td>
+            <td class="mob-oculta"><span class="tag">${esc(v.turno || "—")}</span></td>
+            <td class="mob-oculta nw">${esc(v.carga || "—")}</td>
+            <td class="det">${[v.turno, v.carga].filter(Boolean).map(esc).join(" · ")}</td>
+          </tr>`;
+        }
+        $("lista").innerHTML = html;
       }
+
+      function desenharUltimas() {
+        const u = vagas.filter((v) => v.ocupada && v.ocupada_em).sort((a, b) => b.ocupada_em.localeCompare(a.ocupada_em)).slice(0, 6);
+        $("ultimas").innerHTML = u.map((v) => `<li><time>${hhmm(v.ocupada_em)}</time><span>${esc(v.escola)}</span><small>${[v.regional, v.turno].filter(Boolean).map(esc).join(" · ")}</small></li>`).join("")
+          || `<li><span style="grid-column:1/-1;color:var(--sub)">Nenhuma vaga escolhida ainda.</span></li>`;
+      }
+
+      function contadores() {
+        const livres = vagas.filter((v) => !v.ocupada).length;
+        $("nRestam").textContent = livres;
+        $("nTotal").textContent = vagas.length;
+        document.title = `(${livres}) ${TITULO || "Vagas de professor de apoio"}`;
+      }
+
+      function tudo() { contadores(); desenharMapa(); desenharLista(); desenharUltimas(); }
+
+      async function carregar() {
+        try {
+          const novas = await listarVagas();
+          const sairam = primeira ? [] : novas.filter((v) => v.ocupada && livresAntes.has(v.id));
+          for (const v of sairam) { recentes.add(v.id); document.querySelector(`tr.vaga[data-id="${v.id}"]`)?.classList.add("sai"); }
+          if (sairam.length) { setTimeout(() => { sairam.forEach((v) => recentes.delete(v.id)); desenharMapa(); }, 6000); await new Promise((r) => setTimeout(r, 850)); }
+          vagas = novas; primeira = false;
+          livresAntes = new Set(vagas.filter((v) => !v.ocupada).map((v) => v.id));
+          montarFiltros(); tudo();
+          $("erro").hidden = true;
+          $("hora").textContent = new Date().toLocaleTimeString("pt-BR");
+          $("vivo").classList.remove("off"); $("vivoTxt").textContent = "Ao vivo";
+        } catch (e) {
+          $("vivo").classList.add("off"); $("vivoTxt").textContent = "Sem conexão, tentando de novo";
+          $("erro").hidden = false; $("erro").textContent = "Não foi possível carregar as vagas agora. A página tenta novamente sozinha.";
+          console.error(e);
+        }
+      }
+
+      $("busca").addEventListener("input", desenharLista);
+      $("fRegional").addEventListener("change", desenharLista);
+      $("fTurno").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        turno = b.dataset.t; montarFiltros(); desenharLista();
+      });
+
+      // Modo telão: tela cheia e rolagem automática da lista
+      let rolando = null;
+      function iniciarRolagem() {
+        clearInterval(rolando);
+        let dir = 1, pausa = 0;
+        rolando = setInterval(() => {
+          if (pausa > 0) { pausa--; return; }
+          const fim = document.documentElement.scrollHeight - innerHeight;
+          if (fim <= 0) return;
+          scrollBy(0, dir * 1);
+          if (scrollY >= fim - 1) { dir = -1; pausa = 120; }
+          else if (scrollY <= 0 && dir < 0) { dir = 1; pausa = 120; }
+        }, 40);
+      }
+      $("btnTv").addEventListener("click", () => {
+        document.body.classList.add("tv");
+        document.documentElement.requestFullscreen?.().catch(() => {});
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) iniciarRolagem();
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && !params.has("tv")) { document.body.classList.remove("tv"); clearInterval(rolando); }
+      });
+      if (params.has("tv") && !matchMedia("(prefers-reduced-motion: reduce)").matches) iniciarRolagem();
+
+      carregar();
+      observar(carregar);
+      addEventListener("online", carregar);
     }
-
-    for (const el of [busca, fRegional, fTurno]) el.addEventListener("input", render);
-    btnTv.onclick = () => { document.body.classList.add("tv"); document.documentElement.requestFullscreen?.(); };
-    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && !location.search.includes("tv")) document.body.classList.remove("tv"); });
-
-    carregar();
-    observar(carregar);
   </script>
 </body>
 </html>

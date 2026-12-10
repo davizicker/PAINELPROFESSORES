@@ -18,17 +18,29 @@ const canal = "BroadcastChannel" in window ? new BroadcastChannel(KEY) : null;
 
 function demoLer() {
   let v = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (!v) {
-    const regionais = ["Barreiro", "Centro-Sul", "Leste", "Nordeste", "Noroeste", "Norte", "Oeste", "Pampulha", "Venda Nova"];
-    const escolas = regionais.map((r, i) => [`Escola Exemplo ${i + 1}`, r]);
-    const turnos = ["Manhã", "Tarde"];
-    v = []; let id = 1;
-    for (const [escola, regional] of escolas)
-      for (const turno of turnos)
-        v.push({ id: id++, codigo: `V${String(id).padStart(3, "0")}`, escola, regional, turno,
-          carga: "20h", observacao: "", ocupada: false, ocupada_em: null, criada_em: new Date().toISOString() });
-    localStorage.setItem(KEY, JSON.stringify(v));
-  }
+  if (!v) v = demoGerar();
+  return v;
+}
+// Dados de exemplo: 9 regionais com quantidades diferentes e algumas vagas já escolhidas.
+function demoGerar() {
+  const regionais = [["Barreiro", 9], ["Centro-Sul", 6], ["Leste", 8], ["Nordeste", 10], ["Noroeste", 7],
+    ["Norte", 9], ["Oeste", 8], ["Pampulha", 6], ["Venda Nova", 11]];
+  const turnos = ["Manhã", "Tarde", "Manhã", "Tarde", "Integral"];
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const v = []; let id = 1; const agora = Date.now();
+  regionais.forEach(([regional, n], r) => {
+    for (let i = 0; i < n; i++) {
+      const ocupada = rnd() < 0.28;
+      v.push({ id, codigo: `${String(r + 1).padStart(2, "0")}${String(i + 1).padStart(2, "0")}`,
+        escola: `Escola Municipal Exemplo ${r + 1}.${Math.floor(i / 2) + 1}`, regional,
+        turno: turnos[Math.floor(rnd() * turnos.length)], carga: rnd() < 0.7 ? "20h" : "30h",
+        observacao: rnd() < 0.12 ? "Estudante com TEA, 1º ano" : "",
+        ocupada, ocupada_em: ocupada ? new Date(agora - rnd() * 3.6e6).toISOString() : null,
+        criada_em: new Date(agora - 8.64e7).toISOString() });
+      id++;
+    }
+  });
+  localStorage.setItem(KEY, JSON.stringify(v));
   return v;
 }
 function demoSalvar(v) {
@@ -84,9 +96,10 @@ export async function darBaixa(id, nome) {
     const o = ocupLer(); if (nome) o[id] = nome; else delete o[id]; ocupSalvar(o);
     return demoSalvar(v);
   }
-  const { error } = await sb.from("vagas").update({ ocupada: true, ocupada_em: agora })
-    .eq("id", id).eq("ocupada", false);
+  const { data, error } = await sb.from("vagas").update({ ocupada: true, ocupada_em: agora })
+    .eq("id", id).eq("ocupada", false).select("id");
   if (error) throw error;
+  if (!data.length) throw new Error("Esta vaga já estava escolhida, ou seu usuário não tem permissão de administrador.");
   if (nome) {
     const { error: e2 } = await sb.from("ocupantes").upsert({ vaga_id: id, nome });
     if (e2) throw e2;
@@ -103,6 +116,18 @@ export async function desfazerBaixa(id) {
   const { error } = await sb.from("vagas").update({ ocupada: false, ocupada_em: null }).eq("id", id);
   if (error) throw error;
   await sb.from("ocupantes").delete().eq("vaga_id", id);
+}
+
+export async function atualizarVaga(id, c) {
+  const campos = { codigo: c.codigo || null, escola: c.escola, regional: c.regional || null,
+    turno: c.turno || null, carga: c.carga || null, observacao: c.observacao || null };
+  if (MODO_DEMO) {
+    const v = demoLer(); const x = v.find((y) => y.id === id);
+    if (x) Object.assign(x, campos);
+    return demoSalvar(v);
+  }
+  const { error } = await sb.from("vagas").update(campos).eq("id", id);
+  if (error) throw error;
 }
 
 export async function excluirVaga(id) {
@@ -123,7 +148,7 @@ export async function listarOcupantes() {
 
 export async function restaurarDemo() {
   localStorage.removeItem(KEY); localStorage.removeItem(KEY_OCUP);
-  demoSalvar(demoLer());
+  demoSalvar(demoGerar());
 }
 
 // ---------------- login do administrador ----------------
