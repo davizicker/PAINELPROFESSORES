@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administração — Painel de Vagas</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <h1>Administração das vagas</h1>
+      <p><a href="index.html" target="_blank">Abrir painel público ↗</a> · <span id="quem"></span>
+        <button id="btnSair" hidden>Sair</button></p>
+    </div>
+    <div class="contador">
+      <div class="restam"><b id="nRestam">–</b><span>restantes</span></div>
+      <div class="ocupadas"><b id="nOcupadas">–</b><span>escolhidas</span></div>
+      <div><b id="nTotal">–</b><span>total</span></div>
+    </div>
+  </header>
+
+  <!-- Login -->
+  <main id="telaLogin" hidden>
+    <div class="card login">
+      <h2>Entrar</h2>
+      <form id="fLogin" class="form">
+        <label>E-mail <input name="email" type="email" required autocomplete="username"></label>
+        <label>Senha <input name="senha" type="password" required autocomplete="current-password"></label>
+        <button class="primario">Entrar</button>
+      </form>
+      <div id="erroLogin" class="erro" hidden style="margin-top:.8rem"></div>
+    </div>
+  </main>
+
+  <!-- Painel do admin -->
+  <main id="telaAdmin" hidden>
+    <div id="avisoDemo" class="aviso" hidden>
+      Modo demonstração: os dados ficam só neste navegador.
+      <button id="btnResetDemo">Restaurar dados de exemplo</button>
+    </div>
+    <div id="erro" class="erro" hidden></div>
+
+    <details class="card">
+      <summary><b>➕ Cadastrar uma vaga</b></summary>
+      <form id="fNova" class="form" style="margin-top:.8rem">
+        <label>Código <input name="codigo" placeholder="opcional"></label>
+        <label>Escola * <input name="escola" required></label>
+        <label>Regional <input name="regional" list="lRegionais"></label>
+        <label>Turno
+          <select name="turno"><option></option><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></select>
+        </label>
+        <label>Carga horária <input name="carga" placeholder="ex.: 20h"></label>
+        <label>Observação <input name="observacao"></label>
+        <button class="primario">Cadastrar</button>
+      </form>
+      <datalist id="lRegionais"></datalist>
+    </details>
+
+    <details class="card">
+      <summary><b>📋 Cadastrar várias de uma vez (colar da planilha)</b></summary>
+      <p style="color:var(--sub);font-size:.9rem">
+        Copie as linhas do Excel/Google Planilhas e cole abaixo. Colunas, nesta ordem:
+        <b>Código · Escola · Regional · Turno · Carga · Observação</b> (separadas por TAB ou “;”).
+        Só a Escola é obrigatória; deixe a coluna vazia se não tiver. Uma linha de cabeçalho é ignorada.
+      </p>
+      <textarea id="txtLote" placeholder="V001	Escola Exemplo	Barreiro	Manhã	20h	"></textarea>
+      <p><button id="btnPrever">Pré-visualizar</button> <button id="btnImportar" class="primario" disabled>Importar</button>
+        <span id="infoLote" style="color:var(--sub)"></span></p>
+    </details>
+
+    <div class="card">
+      <h2>Vagas</h2>
+      <div class="barra">
+        <input id="busca" type="search" placeholder="Buscar escola, código, regional…">
+        <select id="fStatus">
+          <option value="livre">Só disponíveis</option>
+          <option value="ocupada">Só escolhidas</option>
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead><tr><th>Código</th><th>Escola</th><th>Regional</th><th>Turno</th><th>Carga</th><th>Situação</th><th>Ações</th></tr></thead>
+          <tbody id="corpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { MODO_DEMO, listarVagas, observar, criarVagas, darBaixa, desfazerBaixa, excluirVaga,
+             listarOcupantes, restaurarDemo, usuarioAtual, entrar, sair } from "./assets/db.js";
+
+    let vagas = [], ocupantes = {}, lote = [];
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const fmtHora = (d) => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+    const mostrarErro = (e) => { erro.hidden = false; erro.textContent = "Erro: " + (e?.message || e); setTimeout(() => (erro.hidden = true), 8000); };
+
+    async function carregar() {
+      try {
+        [vagas, ocupantes] = await Promise.all([listarVagas(), listarOcupantes()]);
+        const oc = vagas.filter((v) => v.ocupada).length;
+        nTotal.textContent = vagas.length; nOcupadas.textContent = oc; nRestam.textContent = vagas.length - oc;
+        lRegionais.innerHTML = [...new Set(vagas.map((v) => v.regional).filter(Boolean))].sort()
+          .map((r) => `<option value="${esc(r)}">`).join("");
+        render();
+      } catch (e) { mostrarErro(e); }
+    }
+
+    function render() {
+      const q = busca.value.trim().toLowerCase();
+      const st = fStatus.value;
+      const lista = vagas.filter((v) => (!st || (st === "livre" ? !v.ocupada : v.ocupada))
+        && (!q || `${v.codigo ?? ""} ${v.escola} ${v.regional ?? ""} ${v.turno ?? ""}`.toLowerCase().includes(q)));
+      corpo.innerHTML = lista.map((v) => `
+        <tr class="${v.ocupada ? "ocupada" : ""}">
+          <td>${esc(v.codigo)}</td><td>${esc(v.escola)}${v.observacao ? `<br><small>${esc(v.observacao)}</small>` : ""}</td>
+          <td>${esc(v.regional)}</td><td>${esc(v.turno)}</td><td>${esc(v.carga)}</td>
+          <td class="est">${v.ocupada ? `Escolhida ${fmtHora(v.ocupada_em)}${ocupantes[v.id] ? `<br><small>${esc(ocupantes[v.id])}</small>` : ""}` : "Disponível"}</td>
+          <td class="acoes">
+            ${v.ocupada
+              ? `<button data-acao="desfazer" data-id="${v.id}">↩ Desfazer</button>`
+              : `<button class="baixa" data-acao="baixa" data-id="${v.id}">✔ Dar baixa</button>`}
+            <button class="perigo" data-acao="excluir" data-id="${v.id}" title="Excluir vaga">🗑</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--sub)">Nenhuma vaga.</td></tr>`;
+    }
+
+    corpo.addEventListener("click", async (ev) => {
+      const b = ev.target.closest("button[data-acao]"); if (!b) return;
+      const id = Number(b.dataset.id), v = vagas.find((x) => x.id === id);
+      try {
+        if (b.dataset.acao === "baixa") {
+          const nome = prompt(`Dar baixa na vaga:\n${v.escola} — ${v.turno ?? ""}\n\nNome de quem escolheu (opcional):`);
+          if (nome === null) return;
+          b.disabled = true; await darBaixa(id, nome.trim());
+        } else if (b.dataset.acao === "desfazer") {
+          if (!confirm(`Voltar a vaga "${v.escola}" para disponível?`)) return;
+          b.disabled = true; await desfazerBaixa(id);
+        } else if (b.dataset.acao === "excluir") {
+          if (!confirm(`Excluir definitivamente a vaga "${v.escola}"?`)) return;
+          b.disabled = true; await excluirVaga(id);
+        }
+        await carregar();
+      } catch (e) { mostrarErro(e); b.disabled = false; }
+    });
+
+    fNova.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const d = Object.fromEntries(new FormData(fNova));
+      for (const k in d) d[k] = d[k].trim();
+      try { await criarVagas([d]); fNova.reset(); fNova.escola.focus(); await carregar(); }
+      catch (e) { mostrarErro(e); }
+    });
+
+    function lerLote() {
+      const campos = ["codigo", "escola", "regional", "turno", "carga", "observacao"];
+      return txtLote.value.split(/\r?\n/).map((l) => l.trim() ? l.split(l.includes("\t") ? "\t" : ";") : null)
+        .filter(Boolean)
+        .map((cols) => Object.fromEntries(campos.map((c, i) => [c, (cols[i] ?? "").trim()])))
+        .filter((r) => r.escola && r.escola.toLowerCase() !== "escola");
+    }
+    btnPrever.onclick = () => {
+      lote = lerLote();
+      infoLote.textContent = lote.length ? `${lote.length} vaga(s) prontas. Ex.: ${lote[0].escola} · ${lote[0].regional} · ${lote[0].turno}` : "Nenhuma linha válida (falta a coluna Escola?).";
+      btnImportar.disabled = !lote.length;
+    };
+    txtLote.oninput = () => { btnImportar.disabled = true; infoLote.textContent = ""; };
+    btnImportar.onclick = async () => {
+      if (!confirm(`Importar ${lote.length} vaga(s)?`)) return;
+      btnImportar.disabled = true;
+      try {
+        for (let i = 0; i < lote.length; i += 500) await criarVagas(lote.slice(i, i + 500));
+        infoLote.textContent = `${lote.length} vaga(s) importadas. ✅`; txtLote.value = ""; lote = [];
+        await carregar();
+      } catch (e) { mostrarErro(e); btnImportar.disabled = false; }
+    };
+
+    busca.oninput = fStatus.onchange = render;
+    btnResetDemo.onclick = async () => { if (confirm("Apagar tudo e voltar aos dados de exemplo?")) { await restaurarDemo(); carregar(); } };
+    btnSair.onclick = async () => { await sair(); location.reload(); };
+
+    fLogin.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); erroLogin.hidden = true;
+      try { await entrar(fLogin.email.value.trim(), fLogin.senha.value); iniciar(); }
+      catch (e) { erroLogin.hidden = false; erroLogin.textContent = "Não foi possível entrar: " + (e.message || e); }
+    });
+
+    let parar = null;
+    async function iniciar() {
+      const u = await usuarioAtual();
+      telaLogin.hidden = !!u; telaAdmin.hidden = !u;
+      if (!u) return;
+      quem.textContent = MODO_DEMO ? "modo demonstração" : `conectado como ${u.email}`;
+      btnSair.hidden = MODO_DEMO; avisoDemo.hidden = !MODO_DEMO;
+      await carregar();
+      parar ??= observar(carregar);
+    }
+    iniciar();
+  </script>
+</body>
+</html>
