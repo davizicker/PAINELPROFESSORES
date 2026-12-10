@@ -29,7 +29,7 @@ Sem o Supabase configurado, o site roda em **modo demonstração** (dados só no
 - **Depois:** *Exportar resultado (CSV)* gera a planilha com todas as vagas, horário e nome de quem escolheu.
 
 ## O que o painel público mostra
-- Total de vagas restantes em destaque e um mapa com cada vaga desenhada por regional (as escolhidas ficam vazias; a recém-escolhida pisca em coral).
+- Total de vagas restantes em destaque e um mapa com cada vaga desenhada por regional (as escolhidas ficam vazias; a recém-escolhida fica em coral por alguns segundos).
 - Lista das vagas disponíveis agrupada por regional, com busca, filtro de regional e turno.
 - Últimas vagas escolhidas, com horário. Atualização ao vivo, sem recarregar.
 
