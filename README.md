@@ -1,38 +1,75 @@
-# Painel de Vagas — Professor de Apoio
+# Painel de vagas da contratação
 
-Painel público que mostra, em tempo real, as vagas de professor de apoio que **ainda restam** na contratação.
-O administrador cadastra as vagas e vai **dando baixa** conforme são escolhidas; elas somem do painel na hora.
+Painel público que mostra, ao vivo, as vagas que **ainda restam** no dia da contratação.
+As vagas vêm dos editais divulgados no portal do Estado (Quadro de Pessoal). Na véspera, o administrador
+importa essas vagas e, no dia, vai **dando baixa** conforme são escolhidas: elas somem do painel para todo mundo.
 
-- `index.html`: painel público (link para os candidatos / tela de TV: `index.html?tv`)
-- `admin.html`: área do administrador (cadastrar, importar da planilha, dar baixa, desfazer, excluir)
-- `supabase/schema.sql`: banco de dados (tabelas + regras de segurança)
-- `assets/config.js`: onde ficam a URL e a chave pública do Supabase
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | Painel público (link para os candidatos; telão: `index.html?tv`) |
+| `admin.html` | Área do administrador: importar, dar baixa, desfazer, editar, exportar, apagar tudo |
+| `assets/config.js` | URL e chave pública do Supabase, título e subtítulo do painel |
+| `assets/db.js` | Acesso ao banco (Supabase) ou modo demonstração |
+| `assets/importar.js` | Leitura da tabela do portal, do Excel ou de CSV |
+| `supabase/schema.sql` | Tabelas e regras de segurança do banco |
+| `render.yaml` | Configuração da hospedagem no Render (site estático) |
+| `.github/workflows/manter-banco-ativo.yml` | Consulta o banco a cada 3 dias para o Supabase grátis não pausar |
 
-Sem o Supabase configurado, o site roda em **modo demonstração** (dados só no navegador).
+Sem o Supabase configurado, o site roda em **modo demonstração** (dados de exemplo, salvos só no navegador).
 
-## Colocar no ar com banco de dados (≈10 min)
+## 1. Banco de dados (Supabase, plano grátis)
 
-1. **Criar o banco**: em <https://supabase.com>, crie um projeto (plano gratuito).
-2. **Criar as tabelas**: *SQL Editor → New query*, cole o conteúdo de `supabase/schema.sql`,
-   troque `admin@exemplo.com` (última linha) pelo e-mail do administrador e clique em **Run**.
-3. **Criar o login do admin**: *Authentication → Users → Add user*, com o mesmo e-mail e uma senha.
-   (Recomendado: *Authentication → Sign In / Providers → desligar "Allow new users to sign up"*.)
-4. **Ligar o site ao banco**: em *Project Settings → API*, copie a **Project URL** e a chave **anon public**
-   e cole em `assets/config.js`.
-5. **Publicar**: o site é servido pelo GitHub Pages (Settings → Pages). Cada push atualiza o link.
+1. Em <https://supabase.com>, crie um projeto.
+2. **SQL Editor → New query**: cole `supabase/schema.sql`, troque `admin@exemplo.com` (último item) pelo
+   e-mail do administrador e clique em **Run**. Pode rodar de novo depois sem perder dados.
+3. **Authentication → Users → Add user**: crie o login com o mesmo e-mail e uma senha (marque *Auto Confirm User*).
+4. **Authentication → Sign In / Providers**: desligue *Allow new users to sign up*.
+5. **Project Settings → API**: copie a **Project URL** e a chave **anon public** para `assets/config.js`
+   e envie para o GitHub. A chave anon é pública por natureza; quem protege os dados são as regras do `schema.sql`.
 
-## Como usar no dia
-- **Antes:** cadastre as vagas (uma a uma em *Nova vaga* ou colando da planilha: Código, Escola, Regional, Turno, Carga, Observação).
-- **Durante:** abra o painel público num telão (botão **Modo telão**: tela cheia com rolagem automática) e divulgue o link.
-  Na área do admin, digite o código da vaga e aperte **Enter** para dar baixa (o nome de quem escolheu é opcional e só o admin vê).
-- **Errou?** O aviso de baixa tem **Desfazer**; ou filtre por *Escolhidas* e clique em *Desfazer*.
-- **Depois:** *Exportar resultado (CSV)* gera a planilha com todas as vagas, horário e nome de quem escolheu.
+Para mais de um administrador: repita a linha `insert into public.admins ...` com cada e-mail e crie um usuário para cada.
 
-## O que o painel público mostra
-- Total de vagas restantes em destaque e um mapa com cada vaga desenhada por regional (as escolhidas ficam vazias; a recém-escolhida fica em coral por alguns segundos).
-- Lista das vagas disponíveis agrupada por regional, com busca, filtro de regional e turno.
-- Últimas vagas escolhidas, com horário. Atualização ao vivo, sem recarregar.
+## 2. Hospedagem (Render, plano grátis)
+
+1. Em <https://render.com>: **New → Static Site** e escolha este repositório.
+2. **Build Command**: em branco. **Publish Directory**: `.`
+3. **Create Static Site**. O link fica `https://<nome>.onrender.com`.
+
+Site estático no Render **não dorme**. Cada envio ao GitHub atualiza o site sozinho.
+(Alternativa: **New → Blueprint**, que usa o `render.yaml`.)
+
+## 3. Antes do dia
+
+- **Importar as vagas**: no portal do Estado, filtre os editais, selecione a tabela de resultado com o mouse,
+  copie e cole em **Importar vagas**. Quando um edital lista vários conteúdos, cada conteúdo vira uma vaga
+  (dá para desligar). Também aceita colar do Excel ou um arquivo `.csv`; as colunas são reconhecidas pelo nome
+  (Código, Escola, Município, Regional, Conteúdo, Categoria, Nível, Turno, Carga, Início, Fim, Local, Data,
+  Horário, Telefone, Observação, Quantidade).
+- Confira a pré-visualização, importe e complete o que faltar em **Editar** (por exemplo, local e horário de comparecimento).
+- **Teste**: depois do teste, **Exportar planilha** e **Apagar todas** para carregar as vagas definitivas.
+- **Véspera**: abra o painel e o admin para confirmar que o banco está ativo.
+
+## 4. No dia
+
+- Divulgue o link do painel e abra-o no telão (botão **Modo telão**: tela cheia com rolagem automática).
+- No admin, digite o código da vaga e aperte **Enter** para dar baixa (o nome de quem escolheu é opcional e só o admin vê).
+- Errou? O aviso de baixa tem **Desfazer**; ou filtre por *Escolhidas* e clique em *Desfazer*.
+- No fim, **Exportar planilha (CSV)**: todas as vagas, horário da escolha e nome.
+
+O painel público consulta o banco a cada 15 segundos (10 no telão), sem limite de pessoas conectadas.
+O admin recebe as mudanças na hora.
+
+## Se algo der errado
+
+| Situação | O que fazer |
+|---|---|
+| Painel mostra "Sem conexão" | Verifique a internet. Se for o banco: Supabase → projeto → **Restore project** (não perde dados) |
+| Admin diz "sem permissão" | O e-mail do login não está na tabela `admins`: rode o item 6 do `schema.sql` com esse e-mail |
+| E-mail de "workflow falhou" do GitHub | A rotina não conseguiu falar com o banco: veja se o projeto do Supabase está pausado |
+| Vaga baixada por engano | *Escolhidas* → *Desfazer* |
 
 ## Segurança
+
 - Qualquer pessoa pode **ver** as vagas; só e-mails da tabela `admins` conseguem **alterar**.
-- A chave *anon* é pública por natureza; a proteção está nas regras (RLS) do `schema.sql`.
+- O nome de quem escolheu fica numa tabela que só o administrador lê.
+- O `schema.sql` foi testado num PostgreSQL com a mesma estrutura de permissões do Supabase.

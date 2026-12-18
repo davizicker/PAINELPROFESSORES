@@ -1,20 +1,33 @@
--- Painel de Vagas — Professor de Apoio
+-- Painel de vagas — banco de dados (Supabase / PostgreSQL)
 -- Rode este arquivo inteiro no Supabase: SQL Editor > New query > colar > Run.
--- Depois, troque o e-mail no final pelo e-mail do(s) administrador(es).
+-- Pode rodar de novo sem perder dados (ele só cria o que falta).
+-- ANTES DE RODAR: troque o e-mail no final (item 6) pelo e-mail do(s) administrador(es).
 
--- 1) Vagas -------------------------------------------------------------------
+-- 1) Vagas (uma linha por vaga do edital) ------------------------------------
 create table if not exists public.vagas (
   id          bigint generated always as identity primary key,
-  codigo      text,                       -- código interno da vaga (opcional)
   escola      text not null,
-  regional    text,                       -- regional / região de BH
-  turno       text,                       -- Manhã, Tarde, Noite, Integral
-  carga       text,                       -- ex.: "20h", "24h"
-  observacao  text,
   ocupada     boolean not null default false,
   ocupada_em  timestamptz,
   criada_em   timestamptz not null default now()
 );
+alter table public.vagas add column if not exists codigo                 text;  -- código da vaga
+alter table public.vagas add column if not exists edital                 text;  -- nº do edital
+alter table public.vagas add column if not exists municipio              text;
+alter table public.vagas add column if not exists regional               text;  -- SRE / região
+alter table public.vagas add column if not exists conteudo               text;  -- disciplina / conteúdo
+alter table public.vagas add column if not exists categoria              text;  -- categoria profissional
+alter table public.vagas add column if not exists nivel                  text;  -- nível de ensino
+alter table public.vagas add column if not exists turno                  text;
+alter table public.vagas add column if not exists carga                  text;  -- carga horária (aulas)
+alter table public.vagas add column if not exists periodo_inicio         text;
+alter table public.vagas add column if not exists periodo_fim            text;
+alter table public.vagas add column if not exists local_comparecimento   text;
+alter table public.vagas add column if not exists data_comparecimento    text;
+alter table public.vagas add column if not exists horario_comparecimento text;
+alter table public.vagas add column if not exists telefone               text;
+alter table public.vagas add column if not exists observacao             text;
+
 create index if not exists vagas_ocupada_idx on public.vagas (ocupada);
 
 -- 2) Administradores (só estes e-mails podem alterar dados) ------------------
@@ -60,13 +73,13 @@ create policy "admin apaga" on public.vagas
 create policy "admin gerencia ocupantes" on public.ocupantes
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- 5) Tempo real: o painel atualiza sozinho ------------------------------------
+-- 5) Tempo real para a área do administrador ----------------------------------
 do $$
 begin
   alter publication supabase_realtime add table public.vagas;
 exception when duplicate_object then null;
 end $$;
 
--- 6) TROQUE pelo e-mail do administrador (pode repetir a linha para vários) --
+-- 6) TROQUE pelo e-mail do administrador (repita a linha para vários) --------
 insert into public.admins (email) values ('admin@exemplo.com')
 on conflict do nothing;

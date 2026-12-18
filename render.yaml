@@ -1,0 +1,18 @@
+# Render: site estático (não dorme). No painel do Render: New > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: painel-vagas
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      # Sempre buscar a versão mais nova dos arquivos (para atualizações aparecerem na hora)
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /admin.html
+        name: X-Robots-Tag
+        value: noindex

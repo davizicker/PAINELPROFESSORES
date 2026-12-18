@@ -36,7 +36,7 @@
       <form id="fLogin" class="form">
         <label>E-mail <input id="lEmail" name="email" class="campo" type="email" required autocomplete="username"></label>
         <label>Senha <input id="lSenha" name="senha" class="campo" type="password" required autocomplete="current-password"></label>
-        <button class="btn pri" type="submit">Entrar</button>
+        <button class="btn pri" type="submit" id="btnEntrar">Entrar</button>
       </form>
       <div id="erroLogin" class="erro" hidden style="margin:16px 0 0"></div>
     </div>
@@ -53,7 +53,7 @@
 
       <div class="ferramentas">
         <label class="sr" for="busca">Buscar vaga</label>
-        <input id="busca" class="campo" type="search" placeholder="Código ou escola, Enter para dar baixa" autocomplete="off" autofocus>
+        <input id="busca" class="campo" type="search" placeholder="Código, escola ou conteúdo. Enter dá baixa" autocomplete="off">
         <div class="seg" id="fStatus" role="group" aria-label="Situação">
           <button type="button" data-s="livre" aria-pressed="true">Disponíveis</button>
           <button type="button" data-s="ocupada" aria-pressed="false">Escolhidas</button>
@@ -62,13 +62,14 @@
       </div>
       <div class="abas">
         <button class="btn pri" id="btnNova" type="button">+ Nova vaga</button>
-        <button class="btn" id="btnImportar" type="button">Importar da planilha</button>
-        <button class="btn" id="btnExportar" type="button">Exportar resultado (CSV)</button>
+        <button class="btn" id="btnImportar" type="button">Importar vagas</button>
+        <button class="btn" id="btnExportar" type="button">Exportar planilha (CSV)</button>
+        <button class="btn perigo" id="btnApagarTudo" type="button" style="margin-left:auto">Apagar todas</button>
       </div>
 
       <div class="tabela">
         <table class="adm">
-          <thead><tr><th>Código</th><th>Escola</th><th>Regional</th><th>Turno</th><th>Carga</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead>
+          <thead><tr><th>Código</th><th>Vaga</th><th>Turno</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead>
           <tbody id="corpo"></tbody>
         </table>
       </div>
@@ -91,36 +92,33 @@
   </dialog>
 
   <!-- Nova / editar vaga -->
-  <dialog id="dVaga">
+  <dialog id="dVaga" style="width:min(640px,calc(100vw - 32px))">
     <form method="dialog" id="fVaga">
       <h3 id="vTitulo">Nova vaga</h3>
-      <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-        <label>Código <input id="vCodigo" name="codigo" class="campo" autocomplete="off"></label>
-        <label>Carga horária <input id="vCarga" name="carga" class="campo" placeholder="20h" autocomplete="off"></label>
-      </div>
-      <label class="form" style="grid-template-columns:1fr"><span style="font-weight:600;font-size:14px">Escola</span><input id="vEscola" name="escola" class="campo" required autocomplete="off"></label>
-      <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-        <label>Regional <input id="vRegional" name="regional" class="campo" list="lRegionais" autocomplete="off"></label>
-        <label>Turno <select id="vTurno" name="turno" class="campo"><option></option><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></select></label>
-      </div>
-      <label class="form" style="grid-template-columns:1fr"><span style="font-weight:600;font-size:14px">Observação</span><input id="vObs" name="observacao" class="campo" autocomplete="off"></label>
+      <div class="form grade-vaga" id="camposVaga"></div>
       <div class="botoes">
         <button class="btn" type="button" data-fechar>Cancelar</button>
         <button class="btn pri" value="ok">Salvar</button>
       </div>
     </form>
-    <datalist id="lRegionais"></datalist>
   </dialog>
 
   <!-- Importar -->
-  <dialog id="dImportar" style="width:min(720px,calc(100vw - 32px))">
+  <dialog id="dImportar" style="width:min(900px,calc(100vw - 32px))">
     <form method="dialog" id="fImportar">
-      <h3>Importar da planilha</h3>
-      <p style="margin:0;color:var(--sub);font-size:15px">Copie as linhas no Excel ou Google Planilhas e cole aqui. Colunas nesta ordem:
-        <b style="color:var(--ink)">Código, Escola, Regional, Turno, Carga, Observação</b>. Só a escola é obrigatória; a linha de cabeçalho é ignorada.</p>
-      <label class="sr" for="txtLote">Linhas da planilha</label>
-      <textarea id="txtLote" class="campo" placeholder="0101&#9;Escola Municipal Exemplo&#9;Barreiro&#9;Manhã&#9;20h"></textarea>
-      <div id="previa" class="resumo" hidden></div>
+      <h3>Importar vagas</h3>
+      <p style="margin:0;color:var(--sub);font-size:15px">
+        No <b style="color:var(--ink)">portal do Estado</b>, selecione a tabela de editais com o mouse, copie (Ctrl+C) e cole aqui (Ctrl+V).
+        Também funciona colando do Excel/Google Planilhas ou escolhendo um arquivo <b style="color:var(--ink)">.csv</b>.
+        As colunas são reconhecidas pelo nome do cabeçalho (Escola, Município, Conteúdo, Turno, Carga, Local, Data, Horário…).
+      </p>
+      <label class="sr" for="txtLote">Dados colados</label>
+      <textarea id="txtLote" class="campo" placeholder="Cole aqui a tabela copiada"></textarea>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+        <label class="btn peq" style="cursor:pointer">Escolher arquivo .csv<input id="arqLote" type="file" accept=".csv,.txt,.tsv,.html,.htm" hidden></label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input id="chkSeparar" type="checkbox" checked> Uma vaga para cada conteúdo listado no mesmo edital</label>
+      </div>
+      <div id="previa" hidden></div>
       <div class="botoes">
         <button class="btn" type="button" data-fechar>Cancelar</button>
         <button class="btn pri" value="ok" id="btnConfImportar" disabled>Importar</button>
@@ -128,23 +126,39 @@
     </form>
   </dialog>
 
+  <!-- Apagar tudo -->
+  <dialog id="dApagar">
+    <form method="dialog">
+      <h3>Apagar todas as vagas</h3>
+      <p style="margin:0">Isso remove <b id="nApagar"></b> vagas e o registro de quem escolheu cada uma. Use depois do teste, antes de carregar as vagas definitivas. <b>Não dá para desfazer.</b> Se precisar, exporte a planilha antes.</p>
+      <label class="form" style="grid-template-columns:1fr"><span style="font-weight:600;font-size:14px">Digite APAGAR para confirmar</span>
+        <input id="txtApagar" class="campo" autocomplete="off"></label>
+      <div class="botoes">
+        <button class="btn" type="button" data-fechar>Cancelar</button>
+        <button class="btn pri" value="ok" id="btnConfApagar" disabled style="background:var(--coral);border-color:var(--coral)">Apagar tudo</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn">Desfazer</button></div>
 
   <script type="module">
-    import { MODO_DEMO, listarVagas, observar, criarVagas, atualizarVaga, darBaixa, desfazerBaixa, excluirVaga,
-             listarOcupantes, restaurarDemo, usuarioAtual, entrar, sair } from "./assets/db.js";
+    import { MODO_DEMO, CAMPOS, listarVagas, observar, criarVagas, atualizarVaga, darBaixa, desfazerBaixa, excluirVaga,
+             excluirTodas, listarOcupantes, restaurarDemo, usuarioAtual, entrar, sair } from "./assets/db.js";
+    import { lerTexto, lerHtml, montarVagas, ROTULOS } from "./assets/importar.js";
     {
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
       const quando = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-      let vagas = [], ocupantes = {}, status = "livre", lote = [], alvo = null, editando = null;
+      const cmp = (a, b) => String(a ?? "").localeCompare(String(b ?? ""), "pt", { numeric: true });
+      let vagas = [], ocupantes = {}, status = "livre", alvo = null, editando = null;
+      let linhasImport = null, lote = [];
 
       function erro(e) {
         console.error(e);
         $("erro").hidden = false; $("erro").textContent = e?.message || String(e);
-        clearTimeout(erro.t); erro.t = setTimeout(() => ($("erro").hidden = true), 9000);
+        clearTimeout(erro.t); erro.t = setTimeout(() => ($("erro").hidden = true), 10000);
       }
-
       let toastT;
       function toast(txt, desfazer) {
         $("toastTxt").textContent = txt;
@@ -159,46 +173,45 @@
           [vagas, ocupantes] = await Promise.all([listarVagas(), listarOcupantes()]);
           const oc = vagas.filter((v) => v.ocupada).length;
           $("nTotal").textContent = vagas.length; $("nOcupadas").textContent = oc; $("nRestam").textContent = vagas.length - oc;
-          $("lRegionais").innerHTML = [...new Set(vagas.map((v) => v.regional).filter(Boolean))].sort()
-            .map((r) => `<option value="${esc(r)}">`).join("");
           render();
         } catch (e) { erro(e); }
       }
 
+      const texto = (v) => [v.codigo, v.escola, v.conteudo, v.municipio, v.regional, v.turno, v.edital, ocupantes[v.id]].join(" ").toLowerCase();
       function filtradas() {
         const q = $("busca").value.trim().toLowerCase();
-        return vagas.filter((v) => (!status || (status === "livre" ? !v.ocupada : v.ocupada))
-          && (!q || `${v.codigo ?? ""} ${v.escola} ${v.regional ?? ""} ${v.turno ?? ""} ${ocupantes[v.id] ?? ""}`.toLowerCase().includes(q)))
+        return vagas.filter((v) => (!status || (status === "livre" ? !v.ocupada : v.ocupada)) && (!q || texto(v).includes(q)))
           .sort((a, b) => status === "ocupada"
-            ? (b.ocupada_em ?? "").localeCompare(a.ocupada_em ?? "")
-            : (a.regional ?? "").localeCompare(b.regional ?? "", "pt") || a.escola.localeCompare(b.escola, "pt") || (a.codigo ?? "").localeCompare(b.codigo ?? ""));
+            ? cmp(b.ocupada_em, a.ocupada_em)
+            : cmp(a.municipio, b.municipio) || cmp(a.escola, b.escola) || cmp(a.conteudo, b.conteudo) || cmp(a.codigo, b.codigo));
       }
 
+      const LIMITE = 300;
       function render() {
-        const l = filtradas();
+        const todas = filtradas(), l = todas.slice(0, LIMITE);
         const q = $("busca").value.trim();
-        $("corpo").innerHTML = l.map((v, i) => `
-          <tr class="${v.ocupada ? "ocup" : ""}${q && i === 0 && l.length === 1 ? " foco" : ""}">
+        $("corpo").innerHTML = l.map((v) => `
+          <tr class="${v.ocupada ? "ocup" : ""}${q && todas.length === 1 ? " foco" : ""}">
             <td><b>${esc(v.codigo || "—")}</b></td>
-            <td><b>${esc(v.escola)}</b>${v.observacao ? `<br><small style="color:var(--sub)">${esc(v.observacao)}</small>` : ""}</td>
-            <td class="m-oculta">${esc(v.regional)}</td>
+            <td><b>${esc(v.conteudo || v.escola)}</b><br><small style="color:var(--sub)">${[v.conteudo ? v.escola : null, v.municipio, v.carga && "carga " + v.carga].filter(Boolean).map(esc).join(" · ")}</small></td>
             <td class="m-oculta">${esc(v.turno)}</td>
-            <td class="m-oculta">${esc(v.carga)}</td>
             <td class="st ${v.ocupada ? "" : "livre"}">${v.ocupada ? `Escolhida ${quando(v.ocupada_em)}${ocupantes[v.id] ? `<br><small style="font-weight:400">${esc(ocupantes[v.id])}</small>` : ""}` : "Disponível"}</td>
             <td><div class="acoes">
               ${v.ocupada
                 ? `<button class="btn peq" type="button" data-a="desfazer" data-id="${v.id}">Desfazer</button>`
                 : `<button class="btn peq lima" type="button" data-a="baixa" data-id="${v.id}">Dar baixa</button>`}
-              <button class="btn peq" type="button" data-a="editar" data-id="${v.id}" aria-label="Editar">Editar</button>
+              <button class="btn peq" type="button" data-a="editar" data-id="${v.id}">Editar</button>
             </div></td>
-          </tr>`).join("") || `<tr><td colspan="7" class="vazio"><b>${vagas.length ? "Nada encontrado" : "Nenhuma vaga cadastrada"}</b>${vagas.length ? "Confira o código ou mude o filtro de situação." : "Use “Nova vaga” ou “Importar da planilha”."}</td></tr>`;
-        $("rodapeTabela").textContent = l.length ? `${l.length} vaga${l.length === 1 ? "" : "s"} na lista` : "";
+          </tr>`).join("") || `<tr><td colspan="5" class="vazio"><b>${vagas.length ? "Nada encontrado" : "Nenhuma vaga cadastrada"}</b>${vagas.length ? "Confira o código ou mude o filtro de situação." : "Use “Importar vagas” para trazer as vagas do portal."}</td></tr>`;
+        $("rodapeTabela").textContent = todas.length > LIMITE
+          ? `Mostrando ${LIMITE} de ${todas.length} vagas. Use a busca para encontrar as demais.`
+          : todas.length ? `${todas.length} vaga${todas.length === 1 ? "" : "s"} na lista` : "";
       }
 
       // ----- dar baixa -----
       function abrirBaixa(v) {
         alvo = v;
-        $("bResumo").innerHTML = `<b>${esc(v.escola)}</b><br>${[v.codigo && "Código " + v.codigo, v.regional, v.turno, v.carga].filter(Boolean).map(esc).join(" · ")}`;
+        $("bResumo").innerHTML = `<b>${esc(v.conteudo || v.escola)}</b><br>${[v.codigo && "Código " + v.codigo, v.conteudo ? v.escola : null, v.municipio, v.turno, v.carga && "carga " + v.carga].filter(Boolean).map(esc).join(" · ")}`;
         $("bNome").value = "";
         $("dBaixa").returnValue = ""; $("dBaixa").showModal(); $("bNome").focus();
       }
@@ -208,34 +221,35 @@
         try {
           await darBaixa(v.id, $("bNome").value.trim());
           $("busca").value = ""; await carregar(); $("busca").focus();
-          toast(`Baixa feita: ${v.escola}`, () => desfazerBaixa(v.id));
+          toast(`Baixa feita: ${v.conteudo || v.escola}`, () => desfazerBaixa(v.id));
         } catch (e) { erro(e); await carregar(); }
       });
 
       // ----- nova / editar -----
+      const LARGOS = ["escola", "conteudo", "local_comparecimento", "observacao", "categoria"];
+      $("camposVaga").innerHTML = CAMPOS.map((c) => `<label${LARGOS.includes(c) ? ' class="largo"' : ""}>${ROTULOS[c]}${c === "escola" ? " *" : ""}
+        <input id="v_${c}" name="${c}" class="campo" autocomplete="off"${c === "escola" ? " required" : ""}${c === "turno" ? ' list="lTurnos"' : ""}></label>`).join("")
+        + `<datalist id="lTurnos"><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></datalist>`;
       function abrirVaga(v) {
         editando = v ?? null;
         $("vTitulo").textContent = v ? "Editar vaga" : "Nova vaga";
-        $("fVaga").reset();
-        if (v) { $("vCodigo").value = v.codigo ?? ""; $("vCarga").value = v.carga ?? ""; $("vEscola").value = v.escola;
-          $("vRegional").value = v.regional ?? ""; $("vTurno").value = v.turno ?? ""; $("vObs").value = v.observacao ?? ""; }
-        let rodape = $("fVaga").querySelector(".excluir");
-        if (rodape) rodape.remove();
+        for (const c of CAMPOS) $("v_" + c).value = v?.[c] ?? "";
+        $("fVaga").querySelector(".excluir")?.remove();
         if (v) {
           const b = document.createElement("button");
           b.type = "button"; b.className = "btn perigo excluir"; b.textContent = "Excluir vaga"; b.style.marginRight = "auto";
           b.onclick = async () => {
-            if (!confirm(`Excluir definitivamente "${v.escola}"?`)) return;
+            if (!confirm(`Excluir definitivamente "${v.conteudo || v.escola}"?`)) return;
             $("dVaga").close("cancelar");
             try { await excluirVaga(v.id); await carregar(); toast("Vaga excluída"); } catch (e) { erro(e); }
           };
           $("fVaga").querySelector(".botoes").prepend(b);
         }
-        $("dVaga").returnValue = ""; $("dVaga").showModal(); (v ? $("vEscola") : $("vCodigo")).focus();
+        $("dVaga").returnValue = ""; $("dVaga").showModal(); $("v_" + (v ? "conteudo" : "codigo")).focus();
       }
       $("dVaga").addEventListener("close", async () => {
         if ($("dVaga").returnValue !== "ok") return;
-        const d = Object.fromEntries([...new FormData($("fVaga"))].map(([k, x]) => [k, String(x).trim()]));
+        const d = Object.fromEntries(CAMPOS.map((c) => [c, $("v_" + c).value]));
         try {
           if (editando) { await atualizarVaga(editando.id, d); toast("Vaga atualizada"); }
           else { await criarVagas([d]); toast("Vaga cadastrada"); }
@@ -244,40 +258,81 @@
       });
 
       // ----- importar -----
-      const COLS = ["codigo", "escola", "regional", "turno", "carga", "observacao"];
-      function lerLote() {
-        return $("txtLote").value.split(/\r?\n/).filter((l) => l.trim())
-          .map((l) => l.split(l.includes("\t") ? "\t" : ";"))
-          .map((c) => Object.fromEntries(COLS.map((k, i) => [k, (c[i] ?? "").trim()])))
-          .filter((r) => r.escola && !/^escola$/i.test(r.escola));
-      }
-      $("txtLote").addEventListener("input", () => {
-        lote = lerLote();
-        $("previa").hidden = !$("txtLote").value.trim();
-        $("previa").innerHTML = lote.length
-          ? `<b>${lote.length} vaga${lote.length === 1 ? "" : "s"}</b> prontas para importar. Primeira: ${esc(lote[0].escola)}${lote[0].regional ? " · " + esc(lote[0].regional) : ""}${lote[0].turno ? " · " + esc(lote[0].turno) : ""}`
-          : "Nenhuma linha válida. Confira se a segunda coluna é a escola.";
+      function preparar() {
+        if (!linhasImport) { lote = []; $("previa").hidden = true; $("btnConfImportar").disabled = true; return; }
+        const r = montarVagas(linhasImport, { separarConteudos: $("chkSeparar").checked });
+        lote = r.vagas;
+        const cols = r.reconhecidas.filter((c) => ROTULOS[c]);
+        const mostrar = cols.filter((c) => c !== "quantidade").slice(0, 7);
+        $("previa").hidden = false;
+        $("previa").innerHTML = lote.length ? `
+          <p style="margin:0 0 8px"><b>${lote.length} vaga${lote.length === 1 ? "" : "s"}</b> prontas para importar.
+            ${r.comCabecalho ? `Colunas reconhecidas: ${cols.map((c) => esc(ROTULOS[c])).join(", ")}.` : "Sem cabeçalho: usando a ordem Código, Escola, Município, Conteúdo, Turno, Carga, Observação."}
+            ${r.ignoradas.length ? ` ${r.ignoradas.length} linha(s) sem escola foram ignoradas.` : ""}</p>
+          <div class="tabela" style="max-height:260px;overflow:auto;border:1px solid var(--linha);border-radius:8px">
+            <table class="adm" style="font-size:14px"><thead><tr>${mostrar.map((c) => `<th>${esc(ROTULOS[c])}</th>`).join("")}</tr></thead>
+            <tbody>${lote.slice(0, 8).map((v) => `<tr>${mostrar.map((c) => `<td>${esc(v[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+          </div>${lote.length > 8 ? `<p style="margin:6px 0 0;color:var(--sub);font-size:14px">e mais ${lote.length - 8}…</p>` : ""}`
+          : `<div class="erro" style="margin:0">Nenhuma vaga encontrada. Confira se a tabela tem a coluna <b>Escola</b>.</div>`;
         $("btnConfImportar").disabled = !lote.length;
+      }
+      $("txtLote").addEventListener("paste", (e) => {
+        const html = e.clipboardData?.getData("text/html");
+        const linhas = html ? lerHtml(html) : null;
+        if (linhas?.length) {
+          e.preventDefault();
+          linhasImport = linhas;
+          $("txtLote").value = linhas.map((l) => l.map((c) => c.replace(/\n/g, " / ")).join("\t")).join("\n");
+          preparar();
+        }
       });
+      $("txtLote").addEventListener("input", (e) => {
+        const t = $("txtLote").value.trim();
+        linhasImport = t ? lerTexto(t) : null; preparar();
+      });
+      $("arqLote").addEventListener("change", async () => {
+        const f = $("arqLote").files[0]; if (!f) return;
+        let t = await f.text();
+        if (t.includes("\ufffd")) t = new TextDecoder("windows-1252").decode(await f.arrayBuffer());
+        t = t.replace(/^\ufeff/, "");
+        linhasImport = /<table/i.test(t) ? lerHtml(t) : lerTexto(t);
+        $("txtLote").value = `Arquivo: ${f.name}`;
+        preparar(); $("arqLote").value = "";
+      });
+      $("chkSeparar").addEventListener("change", preparar);
       $("dImportar").addEventListener("close", async () => {
         if ($("dImportar").returnValue !== "ok" || !lote.length) return;
+        const n = lote.length;
         try {
-          for (let i = 0; i < lote.length; i += 500) await criarVagas(lote.slice(i, i + 500));
-          toast(`${lote.length} vagas importadas`); lote = []; $("txtLote").value = ""; $("previa").hidden = true;
+          toast(`Importando ${n} vagas…`);
+          await criarVagas(lote);
+          toast(`${n} vagas importadas`);
+          lote = []; linhasImport = null; $("txtLote").value = ""; $("previa").hidden = true;
           await carregar();
         } catch (e) { erro(e); }
       });
 
       // ----- exportar -----
       $("btnExportar").addEventListener("click", () => {
-        const linhas = [["Código", "Escola", "Regional", "Turno", "Carga", "Observação", "Situação", "Escolhida em", "Nome"]]
-          .concat(vagas.map((v) => [v.codigo, v.escola, v.regional, v.turno, v.carga, v.observacao,
-            v.ocupada ? "Escolhida" : "Disponível", quando(v.ocupada_em), ocupantes[v.id]]));
-        const csv = "﻿" + linhas.map((l) => l.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+        const cab = [...CAMPOS.map((c) => ROTULOS[c]), "Situação", "Escolhida em", "Nome"];
+        const linhas = [cab].concat(vagas.slice().sort((a, b) => cmp(a.municipio, b.municipio) || cmp(a.escola, b.escola))
+          .map((v) => [...CAMPOS.map((c) => v[c]), v.ocupada ? "Escolhida" : "Disponível", quando(v.ocupada_em), ocupantes[v.id]]));
+        const csv = "\ufeff" + linhas.map((l) => l.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         a.download = `vagas-${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}.csv`;
-        a.click(); URL.revokeObjectURL(a.href);
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+
+      // ----- apagar tudo -----
+      $("btnApagarTudo").addEventListener("click", () => {
+        $("nApagar").textContent = vagas.length; $("txtApagar").value = ""; $("btnConfApagar").disabled = true;
+        $("dApagar").returnValue = ""; $("dApagar").showModal(); $("txtApagar").focus();
+      });
+      $("txtApagar").addEventListener("input", () => ($("btnConfApagar").disabled = $("txtApagar").value.trim().toUpperCase() !== "APAGAR"));
+      $("dApagar").addEventListener("close", async () => {
+        if ($("dApagar").returnValue !== "ok" || $("txtApagar").value.trim().toUpperCase() !== "APAGAR") return;
+        try { await excluirTodas(); await carregar(); toast("Todas as vagas foram apagadas"); } catch (e) { erro(e); }
       });
 
       // ----- eventos -----
@@ -287,7 +342,7 @@
         if (b.dataset.a === "baixa") abrirBaixa(v);
         else if (b.dataset.a === "editar") abrirVaga(v);
         else if (b.dataset.a === "desfazer") {
-          if (!confirm(`Voltar "${v.escola}" para disponível?`)) return;
+          if (!confirm(`Voltar "${v.conteudo || v.escola}" para disponível?`)) return;
           b.disabled = true;
           try { await desfazerBaixa(v.id); await carregar(); toast("A vaga voltou a ficar disponível"); } catch (er) { erro(er); b.disabled = false; }
         }
@@ -296,8 +351,8 @@
       $("busca").addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
         e.preventDefault();
+        const q = $("busca").value.trim().toLowerCase(); if (!q) return;
         const l = filtradas().filter((v) => !v.ocupada);
-        const q = $("busca").value.trim().toLowerCase();
         const exato = l.find((v) => (v.codigo ?? "").toLowerCase() === q);
         if (exato || l.length === 1) abrirBaixa(exato ?? l[0]);
       });
@@ -314,9 +369,10 @@
       $("btnSair").onclick = async () => { await sair(); location.reload(); };
 
       $("fLogin").addEventListener("submit", async (e) => {
-        e.preventDefault(); $("erroLogin").hidden = true;
-        try { await entrar($("lEmail").value.trim(), $("lSenha").value); iniciar(); }
-        catch (er) { $("erroLogin").hidden = false; $("erroLogin").textContent = "E-mail ou senha incorretos."; console.error(er); }
+        e.preventDefault(); $("erroLogin").hidden = true; $("btnEntrar").disabled = true;
+        try { await entrar($("lEmail").value.trim(), $("lSenha").value); await iniciar(); }
+        catch (er) { console.error(er); $("erroLogin").hidden = false; $("erroLogin").textContent = /invalid/i.test(er?.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + (er?.message || er); }
+        finally { $("btnEntrar").disabled = false; }
       });
 
       let parar = null;
@@ -327,7 +383,7 @@
         if (!u) { $("lEmail").focus(); return; }
         $("btnSair").hidden = MODO_DEMO; $("avisoDemo").hidden = !MODO_DEMO;
         await carregar();
-        parar ??= observar(carregar);
+        parar ??= observar(carregar, { aoVivo: true, segundos: 20 });
         $("busca").focus();
       }
       iniciar();

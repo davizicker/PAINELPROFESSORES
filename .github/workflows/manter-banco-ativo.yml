@@ -1,0 +1,32 @@
+# Evita que o Supabase (plano grátis) pause o banco por falta de uso:
+# a cada 3 dias faz uma consulta simples usando a URL e a chave pública de assets/config.js.
+name: Manter banco ativo
+
+on:
+  schedule:
+    - cron: "17 11 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar o banco
+        run: |
+          URL=$(grep -oP 'SUPABASE_URL\s*=\s*"\K[^"]*' assets/config.js || true)
+          KEY=$(grep -oP 'SUPABASE_ANON_KEY\s*=\s*"\K[^"]*' assets/config.js || true)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "Supabase ainda não configurado em assets/config.js; nada a fazer."
+            exit 0
+          fi
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/vagas?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Resposta do banco: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::O banco respondeu $STATUS. Verifique no painel do Supabase se o projeto está pausado (Restore project)."
+            exit 1
+          fi
